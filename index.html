@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bundled Delivery: Cost vs Promise</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout follows the course sample: header → tiles → context → hero chart → supporting charts → findings → limits → table. */
+:root{
+  --ink:#141a2b; --ink-2:#47506a; --ink-3:#7a8299;
+  --bg:#f6f7fb; --surface:#ffffff; --surface-2:#eef0f8; --line:#dde1ee;
+  --brand:#1f2a5c; --accent:#d9682b;
+  --k1:#9aa1b4; --k2:#4c84d9; --k3:#d9682b; --k4:#6a48b8; --car:#141a2b;
+  --walk:#2aa57a; --bike:#4c84d9; --carm:#9aa1b4;
+  --dense:#d9682b; --sparse:#4c84d9; --grid:#e6e9f2;
+  --font-display:"Source Serif 4",Georgia,serif;
+  --font-body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --ink:#eceff7; --ink-2:#b8bfd3; --ink-3:#8b93aa;
+  --bg:#11141e; --surface:#191d2a; --surface-2:#222739; --line:#2f3549;
+  --brand:#a9b7f0; --accent:#f08a4b;
+  --k1:#7c849b; --k2:#6b9ff0; --k3:#f08a4b; --k4:#9c7ff0; --car:#eceff7;
+  --walk:#3cc493; --bike:#6b9ff0; --carm:#7c849b;
+  --dense:#f08a4b; --sparse:#6b9ff0; --grid:#272c3e; color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:34px 20px 56px;display:flex;flex-direction:column;gap:24px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance}
+.eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:clamp(28px,4.4vw,40px);font-weight:700;line-height:1.14;letter-spacing:-.015em;margin-top:8px;color:var(--brand)}
+.lede{font-size:17px;color:var(--ink-2);max-width:68ch;margin:10px 0 0}
+.meta{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-3);margin-top:14px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile.hero{background:var(--brand);border-color:var(--brand)}
+.tile .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.tile.hero .k{color:#c7cff2}
+.tile .v{font-family:var(--font-display);font-size:30px;font-weight:700;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile.hero .v{color:#fff}
+.tile .n{font-size:12.5px;color:var(--ink-3);line-height:1.4}
+.tile.hero .n{color:#c7cff2}
+@media (prefers-color-scheme:dark){.tile.hero{background:#2a356f;border-color:#2a356f}}
+section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+section>h2,.chart-head h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.sub{font-size:13.5px;color:var(--ink-3);margin:4px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));column-gap:28px;margin-top:16px;border-top:1px solid var(--line)}
+.fact{border-bottom:1px solid var(--line);padding:11px 0;display:flex;gap:14px;align-items:baseline}
+.fact b{font-family:var(--font-mono);font-size:13px;color:var(--accent);flex:0 0 112px;font-weight:500}
+.fact span{font-size:13.5px;color:var(--ink-2)}
+.note{font-size:13px;color:var(--ink-2);margin-top:14px;background:var(--surface-2);border-radius:10px;padding:12px 14px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.legend i.sq{width:11px;height:11px;border-radius:3px;vertical-align:-1px}
+.legend i.dash{background:repeating-linear-gradient(90deg,var(--car) 0 4px,transparent 4px 7px)!important}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface-2);gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink-2);font:500 12.5px var(--font-body);padding:5px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.plot{width:100%;margin-top:8px}
+svg{display:block;width:100%;height:auto}
+.ax{font-family:var(--font-mono);font-size:10.5px;fill:var(--ink-3)}
+.axl{font-size:11.5px;fill:var(--ink-3);font-weight:500}
+.dlab{font-family:var(--font-mono);font-size:10.5px;font-weight:500}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.two>section{min-width:0}
+.explorer{display:grid;grid-template-columns:auto 1fr;gap:18px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);align-items:start}
+.ctl{display:flex;flex-direction:column;gap:10px}
+.ctl label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.kpi .k{font-size:11px;color:var(--ink-3)}
+.kpi .v{font-family:var(--font-display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:11.5px;color:var(--ink-3)}
+@media(max-width:860px){.two,.explorer{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:460px){.tiles{grid-template-columns:1fr}}
+.tip{position:fixed;pointer-events:none;opacity:0;transition:opacity .12s;background:var(--brand);color:#fff;border-radius:8px;padding:8px 11px;font-size:12.5px;font-family:var(--font-mono);line-height:1.5;z-index:20;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+@media (prefers-color-scheme:dark){.tip{background:#2a356f}}
+.tip b{color:#ffc79f;font-weight:500}
+ol.find{list-style:none;counter-reset:f;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:14px}
+ol.find li{counter-increment:f;display:flex;gap:14px}
+ol.find li::before{content:counter(f);font-family:var(--font-display);font-weight:700;font-size:13px;color:#fff;background:var(--accent);min-width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;margin-top:2px}
+ol.find h3{font-size:15.5px;font-weight:600;margin-bottom:3px}
+ol.find p{margin:0;font-size:14px;color:var(--ink-2)}
+ul.plain{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+ul.plain li{display:flex;gap:10px;font-size:14px;color:var(--ink-2)}
+ul.plain li::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:8px}
+ul.plain b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+.tbl{overflow-x:auto;margin-top:14px}
+th,td{text-align:right;padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:var(--font-body);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:600;border-bottom:1px solid var(--ink-3)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+table.cmp th,table.cmp td{padding:6px 6px}
+tr.mark td{background:var(--surface-2);font-weight:600}
+tr.gap td{border-top:2px solid var(--line)}
+caption{caption-side:bottom;text-align:left;font-family:var(--font-body);font-size:12.5px;color:var(--ink-3);padding-top:10px}
+footer{font-size:12.5px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:16px}
+.src{font-size:12.5px;color:var(--ink-3);margin-top:12px;line-height:1.8}
+.src a{color:var(--ink-2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Logistics Innovation Theory · Team project</div>
+  <h1>Bundling halves delivery cost. The promised delivery time decides how much, and how long customers wait.</h1>
+  <p class="lede">Korean delivery apps sell two products for the same meal: 한집배달, one rider per order, and a cheaper
+    bundled tier (배민 알뜰배달) capped at three orders per rider. For the same 100 orders, we varied the maximum bundle
+    size and the delivery-time slack and measured operating cost, rider count, waiting time and computation time.</p>
+  <div class="meta">
+    <span>instance STAGE1_2 · K = 100 orders</span>
+    <span>course algorithm: bundle generation + Gurobi set partitioning</span>
+    <span>max bundle 1–4 × slack 15–45 min</span>
+    <span>125 scenarios · all pass solution_check · all Gurobi optimal</span>
+  </div>
+</header>
+
+<div class="tiles">
+  <div class="tile hero">
+    <div class="k">Headline · max 3, 30-min slack</div>
+    <div class="v" id="t-hero"></div>
+    <div class="n" id="t-hero-n"></div>
+  </div>
+  <div class="tile">
+    <div class="k">Pairs do most of it</div>
+    <div class="v" id="t-pair"></div>
+    <div class="n">of the max-3 saving comes from allowing just 2-order bundles</div>
+  </div>
+  <div class="tile">
+    <div class="k">Slowest 10% wait</div>
+    <div class="v">+1.6 vs +21.5</div>
+    <div class="n">minutes: bundle 2→4 at a fixed promise, vs promise 15→45 min at max 4</div>
+  </div>
+  <div class="tile">
+    <div class="k">Computation</div>
+    <div class="v" id="t-comp"></div>
+    <div class="n" id="t-comp-n"></div>
+  </div>
+</div>
+
+<section>
+  <h2>Why we asked this</h2>
+  <p class="sub">The two products differ in price and speed. These are the facts that made the trade-off worth testing.</p>
+  <div class="facts">
+    <div class="fact"><b>Apr 2023</b><span>배민 launches 알뜰배달: orders on similar routes are bundled; 한집배달 keeps one rider per order</span></div>
+    <div class="fact"><b>max 3</b><span>orders per rider on 알뜰배달, according to a Baemin official (2023)</span></div>
+    <div class="fact"><b>~6,000 won</b><span>total 한집배달 delivery fee</span></div>
+    <div class="fact"><b>4,320–5,120</b><span>won total 알뜰배달 fee: customer pays 1,820 on average, the restaurant 2,500–3,300 (excl. VAT). About 15–28% below 한집배달</span></div>
+    <div class="fact"><b>Jul 2023</b><span>Restaurant owners report bundled orders arriving late. Slower delivery is the price of the discount</span></div>
+    <div class="fact"><b>60–85%</b><span>of operating cost in our model is the fixed cost per rider. Fewer riders, lower cost: this is why bundling pays</span></div>
+  </div>
+  <p class="note"><b>Our question.</b> For the same 100 orders, how does the operating-cost saving from bundling change with the
+    maximum bundle size and the delivery-time slack? Slack is how much later than a direct car trip an order may arrive:
+    deadline = ready time + direct car time + slack. A 30-minute slack reproduces the instance's original deadlines exactly.</p>
+</section>
+
+<section>
+  <div class="chart-head">
+    <div>
+      <h2>Cost per order as bundles grow and the promise loosens</h2>
+      <p class="sub">Same 100 orders. Each line is a bundle cap; the dashed line is one car per order.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Metric">
+      <button type="button" data-m="cost" aria-pressed="true">Cost per order</button>
+      <button type="button" data-m="sv" aria-pressed="false">Saving vs no bundling</button>
+    </div>
+  </div>
+  <div class="legend" style="margin-top:10px">
+    <span><i style="background:var(--k1)"></i>max 1 (no bundling)</span>
+    <span><i style="background:var(--k2)"></i>max 2</span>
+    <span><i style="background:var(--k3);height:4px"></i>max 3 (headline)</span>
+    <span><i style="background:var(--k4)"></i>max 4</span>
+    <span id="lg-car"><i class="dash"></i>all-car baseline</span>
+  </div>
+  <div class="plot"><svg id="c1" viewBox="0 0 760 330" role="img" aria-label="Cost per order falls as the bundle cap and slack rise."></svg></div>
+  <div class="explorer">
+    <div class="ctl">
+      <label>Slack (min)</label>
+      <div class="seg" id="ex-s"></div>
+      <label>Max bundle</label>
+      <div class="seg" id="ex-k"></div>
+    </div>
+    <div class="kpis" id="ex-out"></div>
+  </div>
+</section>
+
+<div class="two">
+  <section>
+    <div class="chart-head"><div>
+      <h2>What each extra order in a bundle buys</h2>
+      <p class="sub">Extra cost saving from raising the cap by one, by slack.</p></div>
+      <div class="legend"><span><i class="sq" style="background:var(--k2)"></i>1→2</span><span><i class="sq" style="background:var(--k3)"></i>2→3</span><span><i class="sq" style="background:var(--k4)"></i>3→4</span></div>
+    </div>
+    <div class="plot"><svg id="c2" viewBox="0 0 440 300" role="img" aria-label="The 1 to 2 step saves 37 to 42 percent at every slack; 3 to 4 grows from 0.1 to 14 percent."></svg></div>
+  </section>
+  <section>
+    <div class="chart-head"><div>
+      <h2>The promise sets the wait</h2>
+      <p class="sub">Mean wait of the slowest 10% of customers (order → arrival).</p></div>
+      <div class="legend"><span><i style="background:var(--k2)"></i>max 2</span><span><i style="background:var(--k3)"></i>max 3</span><span><i style="background:var(--k4)"></i>max 4</span><span><i class="dash"></i>all-car</span></div>
+    </div>
+    <div class="plot"><svg id="c3" viewBox="0 0 440 300" role="img" aria-label="Waiting time rises with slack; lines for different bundle caps lie close together."></svg></div>
+  </section>
+</div>
+
+<div class="two">
+  <section>
+    <div class="chart-head"><div>
+      <h2>Faster riders carry the big bundles</h2>
+      <p class="sub">Orders delivered by mode at 30-min slack. Speeds: bike 19, car 15, walk 4.8 km/h.</p></div>
+      <div class="legend"><span><i class="sq" style="background:var(--walk)"></i>Walk</span><span><i class="sq" style="background:var(--bike)"></i>Bike</span><span><i class="sq" style="background:var(--carm)"></i>Car</span></div>
+    </div>
+    <div class="plot"><svg id="c4" viewBox="0 0 440 300" role="img" aria-label="As the cap rises, bikes take over orders from cars."></svg></div>
+  </section>
+  <section>
+    <div class="chart-head"><div>
+      <h2>Can it be solved in time?</h2>
+      <p class="sub">Candidate generation time, log scale (Colab). Dashed: 100 s limit of the course test script.</p></div>
+      <div class="legend"><span><i style="background:var(--k3)"></i>1–3-order candidates</span><span><i style="background:var(--k4)"></i>1–4-order candidates</span></div>
+    </div>
+    <div class="plot"><svg id="c5" viewBox="0 0 440 300" role="img" aria-label="Generating 4-order candidates exceeds 100 seconds from 35 minutes of slack; 1 to 3 order candidates stay under 7 seconds."></svg></div>
+  </section>
+</div>
+
+<div class="two">
+  <section>
+    <div class="chart-head"><div>
+      <h2>Same pattern in other data, different size</h2>
+      <p class="sub">Saving at max 3 vs no bundling, four instances.</p></div>
+      <div class="legend"><span><i style="background:var(--dense)"></i>dense (~7×9 km)</span><span><i style="background:var(--sparse)"></i>spread out (~16×24 km)</span></div>
+    </div>
+    <div class="plot"><svg id="c6" viewBox="0 0 440 300" role="img" aria-label="Dense instances save about 10 points more than spread-out ones at every slack."></svg></div>
+  </section>
+  <section>
+    <h2>Does it depend on rider fixed cost?</h2>
+    <p class="sub">30-min slack. Fixed cost per rider: bike / walk / car (won). Saving vs no bundling.</p>
+    <div class="tbl"><table class="cmp">
+      <thead><tr><th>Case</th><th>Fixed cost</th><th>max 2</th><th>max 3</th><th>max 4</th><th>Riders<br>(max 3)</th></tr></thead>
+      <tbody id="fc"></tbody>
+      <caption>The saving survives every cost setting. It is smallest when walking, the slowest mode, is cheapest: large bundles are hard to form on foot.</caption>
+    </table></div>
+  </section>
+</div>
+
+<section>
+  <h2>What we found</h2>
+  <ol class="find">
+    <li><div><h3>Bundling cuts operating cost by more than half</h3>
+      <p id="f1"></p></div></li>
+    <li><div><h3>Most of the saving comes from pairing two orders</h3>
+      <p>Allowing 2-order bundles alone cuts cost by 37–42% at every slack and halves the riders to about 50. That first step is
+        76–84% of the max-3 saving. Choosing transport modes without bundling saves only 0–0.2%.</p></div></li>
+    <li><div><h3>The fourth order only pays when the promise is generous</h3>
+      <p>Going from 3 to 4 orders adds 0.1% at 15 minutes of slack, 8.5% at 30 and 14.2% at 45. With a tight promise almost
+        no 4-order route meets every deadline.</p></div></li>
+    <li><div><h3>The promise, not the bundle size, sets customer waiting time</h3>
+      <p>At a 30-minute slack, raising the cap from 2 to 4 adds 1.6 minutes for the slowest 10% of customers. At max 4, raising
+        the slack from 15 to 45 minutes adds 21.5. No order is late, but the model uses almost all of the slack it is given:
+        in bundled plans the closest call arrives 0–0.8 minutes before its deadline.</p></div></li>
+    <li><div><h3>Density sets the size of the effect; max 3 is also the computational limit</h3>
+      <p>Dense instances save about 10 points more than spread-out ones (53% vs 43% at max 3, 30 min). 1–3-order bundles solve
+        within 32 seconds in every case. 4-order candidates explode (4 → 165,156) and exceed the 100-second limit from 35
+        minutes of slack.</p></div></li>
+  </ol>
+</section>
+
+<section>
+  <h2>What we would recommend</h2>
+  <ul class="plain">
+    <li><span><b>Manage the delivery promise as the main lever.</b> It drives both cost and waiting time; the bundle cap matters less.</span></li>
+    <li><span><b>Allow 2-order bundles everywhere.</b> They deliver most of the saving with little extra waiting.</span></li>
+    <li><span><b>Allow 3-order bundles where orders are dense and the promise is at least 25–30 minutes.</b> This matches the current cap of 3.</span></li>
+    <li><span><b>Avoid 4-order bundles.</b> The gain is small unless the promise is long, computation time explodes, and in spread-out areas the fourth order adds under 5%.</span></li>
+    <li><span><b>Expect the fee gap to be smaller than the cost gap.</b> Real total fees differ by about 15–28%, against a 53% modeled cost gap. Operating-cost savings are not fully passed on in fees; this experiment cannot say why.</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2>What this does not show</h2>
+  <ul class="plain">
+    <li><span><b>A cost-only model.</b> Mode speed decides only whether a deadline can be met; arriving sooner is not rewarded. The model even uses slow walkers to save 0.2% (slowest-10% wait 38.7 → 50.5 min at max 1). Real dispatch weighs speed too.</span></li>
+    <li><span><b>Optimal within the candidates.</b> Results are optimal among the bundles the course algorithm generates (up to 4 orders), not among all possible plans.</span></li>
+    <li><span><b>Frozen demand.</b> A different promise or fee would change how many orders arrive; this is not modeled.</span></li>
+    <li><span><b>Little data.</b> Four synthetic instances, two per area type. Area size and trip length grow together, so we cannot separate them, and no instance uses real coordinates of a specific district.</span></li>
+    <li><span><b>Model cost ≠ fee.</b> Rider commissions, platform fees and promotions are outside the model.</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2>All main scenarios</h2>
+  <p class="sub">STAGE1_2, original fixed costs. Won; minutes. Saving vs no bundling at the same slack.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Slack</th><th>Scenario</th><th>Cost/order</th><th>Saving</th><th>Riders</th><th>Walk/Bike/Car</th><th>Fixed</th><th>Distance</th><th>Extra delay</th><th>Slowest 10%</th><th>Min margin</th><th>Late</th></tr></thead>
+    <tbody id="tb"></tbody>
+    <caption>Highlighted: headline scenario. Extra delay = arrival − (ready time + direct car time), mean over 100 orders. Min margin = smallest (deadline − arrival).</caption>
+  </table></div>
+</section>
+
+<footer>
+  <strong>Method.</strong> The course algorithm generates every feasible bundle of 1–4 orders (capacity, all-pickups-first route,
+  every deadline) for each rider type, then Gurobi selects the cheapest exact cover of the 100 orders under rider availability
+  (20 bikes, 30 walkers, 100 cars). Travel time = round(distance ÷ speed) + service time. Cost = fixed cost per rider + distance ÷ 100 × variable cost.
+  We left the original code untouched and added logging and a bundle-size filter to a copy; candidates are generated once per
+  slack with enough time to finish, then Gurobi is re-run for each cap. Every solution is checked with the course's solution_check.
+  The all-car baseline sets bike and walk availability to zero with max 1.
+  <div class="src">Sources —
+    <a href="https://www.inews24.com/view/1583441" target="_blank" rel="noopener">아이뉴스24, 배민 알뜰배달 vs 한집배달 (2023.4)</a> ·
+    <a href="https://www.inews24.com/view/1612741" target="_blank" rel="noopener">아이뉴스24, 알뜰배달 평균 배달비 1,820원 (2023.7)</a> ·
+    <a href="https://economist.co.kr/article/view/ecn202306150042" target="_blank" rel="noopener">이코노미스트, 알뜰배달 최대 3건 (2023.6)</a> ·
+    <a href="https://v.daum.net/v/20230719185125862" target="_blank" rel="noopener">헤럴드경제, 알뜰배달 배달 지연·점주 부담 배달비 (2023.7)</a> ·
+    <a href="https://www.metroseoul.co.kr/article/20230320500117" target="_blank" rel="noopener">메트로신문, 알뜰배달 점주 부담 배달비 2,500~3,300원 (2023.3)</a>
+    <br>Code &amp; data: bundle_delivery_experiment.ipynb · final_results.zip
+  </div>
+</footer>
+</div>
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+
+<script>
+const D={"main": [{"s": 900, "k": 1, "car": false, "c": 7244.27, "sv": 0.0, "svc": 0.0, "b": 100, "w": 0, "bk": 0, "cr": 100, "ow": 0, "ob": 0, "oc": 100, "fx": 600000.0, "vr": 124427.0, "slow": 38.7, "mean": 23.2, "ex": 0.0, "exmax": 0.0, "mg": 15.0, "late": 0, "bs": 0.0}, {"s": 900, "k": 2, "car": false, "c": 4545.52, "sv": 37.25, "svc": 37.25, "b": 52, "w": 0, "bk": 7, "cr": 45, "ow": 0, "ob": 14, "oc": 86, "fx": 326000.0, "vr": 128552.0, "slow": 46.9, "mean": 30.7, "ex": 7.4, "exmax": 14.8, "mg": 0.1, "late": 0, "bs": 96.0}, {"s": 900, "k": 3, "car": false, "c": 4022.36, "sv": 44.48, "svc": 44.48, "b": 41, "w": 0, "bk": 20, "cr": 21, "ow": 0, "ob": 58, "oc": 42, "fx": 286000.0, "vr": 116236.0, "slow": 47.8, "mean": 32.6, "ex": 9.3, "exmax": 14.9, "mg": 0.1, "late": 0, "bs": 96.0}, {"s": 900, "k": 4, "car": false, "c": 4019.47, "sv": 44.52, "svc": 44.52, "b": 41, "w": 0, "bk": 20, "cr": 21, "ow": 0, "ob": 59, "oc": 41, "fx": 286000.0, "vr": 115947.0, "slow": 47.5, "mean": 31.9, "ex": 8.7, "exmax": 14.9, "mg": 0.1, "late": 0, "bs": 96.0}, {"s": 900, "k": 1, "car": true, "c": 7244.27, "sv": 0.0, "svc": 0.0, "b": 100, "w": 0, "bk": 0, "cr": 100, "ow": 0, "ob": 0, "oc": 100, "fx": 600000.0, "vr": 124427.0, "slow": 38.7, "mean": 23.2, "ex": 0.0, "exmax": 0.0, "mg": 15.0, "late": 0, "bs": 0.0}, {"s": 1200, "k": 1, "car": false, "c": 7244.27, "sv": 0.0, "svc": 0.0, "b": 100, "w": 0, "bk": 0, "cr": 100, "ow": 0, "ob": 0, "oc": 100, "fx": 600000.0, "vr": 124427.0, "slow": 38.7, "mean": 23.2, "ex": 0.0, "exmax": 0.0, "mg": 20.0, "late": 0, "bs": 0.0}, {"s": 1200, "k": 2, "car": false, "c": 4421.49, "sv": 38.97, "svc": 38.97, "b": 51, "w": 0, "bk": 5, "cr": 46, "ow": 0, "ob": 10, "oc": 90, "fx": 316000.0, "vr": 126149.0, "slow": 47.6, "mean": 31.7, "ex": 8.5, "exmax": 19.6, "mg": 0.4, "late": 0, "bs": 98.0}, {"s": 1200, "k": 3, "car": false, "c": 3673.42, "sv": 49.29, "svc": 49.29, "b": 36, "w": 0, "bk": 19, "cr": 17, "ow": 0, "ob": 55, "oc": 45, "fx": 254000.0, "vr": 113342.0, "slow": 51.9, "mean": 35.3, "ex": 12.0, "exmax": 20.0, "mg": 0.0, "late": 0, "bs": 99.0}, {"s": 1200, "k": 4, "car": false, "c": 3518.34, "sv": 51.43, "svc": 51.43, "b": 33, "w": 0, "bk": 20, "cr": 13, "ow": 0, "ob": 67, "oc": 33, "fx": 238000.0, "vr": 113834.0, "slow": 52.1, "mean": 36.4, "ex": 13.1, "exmax": 20.0, "mg": 0.0, "late": 0, "bs": 98.0}, {"s": 1200, "k": 1, "car": true, "c": 7244.27, "sv": 0.0, "svc": 0.0, "b": 100, "w": 0, "bk": 0, "cr": 100, "ow": 0, "ob": 0, "oc": 100, "fx": 600000.0, "vr": 124427.0, "slow": 38.7, "mean": 23.2, "ex": 0.0, "exmax": 0.0, "mg": 20.0, "late": 0, "bs": 0.0}, {"s": 1500, "k": 1, "car": false, "c": 7242.54, "sv": 0.0, "svc": 0.02, "b": 100, "w": 2, "bk": 0, "cr": 98, "ow": 2, "ob": 0, "oc": 98, "fx": 604000.0, "vr": 120254.0, "slow": 42.9, "mean": 23.7, "ex": 0.5, "exmax": 24.9, "mg": 0.1, "late": 0, "bs": 0.0}, {"s": 1500, "k": 2, "car": false, "c": 4348.2, "sv": 39.96, "svc": 39.98, "b": 50, "w": 1, "bk": 5, "cr": 44, "ow": 2, "ob": 10, "oc": 88, "fx": 312000.0, "vr": 122820.0, "slow": 49.4, "mean": 33.8, "ex": 10.6, "exmax": 24.9, "mg": 0.1, "late": 0, "bs": 100.0}, {"s": 1500, "k": 3, "car": false, "c": 3496.76, "sv": 51.72, "svc": 51.73, "b": 35, "w": 0, "bk": 10, "cr": 25, "ow": 0, "ob": 30, "oc": 70, "fx": 230000.0, "vr": 119676.0, "slow": 52.5, "mean": 37.9, "ex": 14.7, "exmax": 24.6, "mg": 0.4, "late": 0, "bs": 100.0}, {"s": 1500, "k": 4, "car": false, "c": 3260.42, "sv": 54.98, "svc": 54.99, "b": 29, "w": 0, "bk": 18, "cr": 11, "ow": 0, "ob": 68, "oc": 32, "fx": 210000.0, "vr": 116042.0, "slow": 56.7, "mean": 40.6, "ex": 17.3, "exmax": 24.9, "mg": 0.1, "late": 0, "bs": 100.0}, {"s": 1500, "k": 1, "car": true, "c": 7244.27, "sv": -0.02, "svc": 0.0, "b": 100, "w": 0, "bk": 0, "cr": 100, "ow": 0, "ob": 0, "oc": 100, "fx": 600000.0, "vr": 124427.0, "slow": 38.7, "mean": 23.2, "ex": 0.0, "exmax": 0.0, "mg": 25.0, "late": 0, "bs": 0.0}, {"s": 1800, "k": 1, "car": false, "c": 7233.44, "sv": 0.0, "svc": 0.15, "b": 100, "w": 5, "bk": 0, "cr": 95, "ow": 5, "ob": 0, "oc": 95, "fx": 610000.0, "vr": 113344.0, "slow": 50.5, "mean": 24.6, "ex": 1.3, "exmax": 28.9, "mg": 1.1, "late": 0, "bs": 0.0}, {"s": 1800, "k": 2, "car": false, "c": 4302.03, "sv": 40.53, "svc": 40.61, "b": 50, "w": 3, "bk": 3, "cr": 44, "ow": 6, "ob": 6, "oc": 88, "fx": 312000.0, "vr": 118203.0, "slow": 57.0, "mean": 35.1, "ex": 11.8, "exmax": 29.8, "mg": 0.2, "late": 0, "bs": 100.0}, {"s": 1800, "k": 3, "car": false, "c": 3387.07, "sv": 53.17, "svc": 53.24, "b": 34, "w": 0, "bk": 11, "cr": 23, "ow": 0, "ob": 33, "oc": 67, "fx": 226000.0, "vr": 112707.0, "slow": 57.9, "mean": 39.3, "ex": 16.0, "exmax": 30.0, "mg": 0.0, "late": 0, "bs": 100.0}, {"s": 1800, "k": 4, "car": false, "c": 3099.09, "sv": 57.16, "svc": 57.22, "b": 27, "w": 0, "bk": 20, "cr": 7, "ow": 0, "ob": 76, "oc": 24, "fx": 202000.0, "vr": 107909.0, "slow": 58.6, "mean": 42.6, "ex": 19.4, "exmax": 30.0, "mg": 0.0, "late": 0, "bs": 100.0}, {"s": 1800, "k": 1, "car": true, "c": 7244.27, "sv": -0.15, "svc": 0.0, "b": 100, "w": 0, "bk": 0, "cr": 100, "ow": 0, "ob": 0, "oc": 100, "fx": 600000.0, "vr": 124427.0, "slow": 38.7, "mean": 23.2, "ex": 0.0, "exmax": 0.0, "mg": 30.0, "late": 0, "bs": 0.0}, {"s": 2100, "k": 1, "car": false, "c": 7227.85, "sv": 0.0, "svc": 0.23, "b": 100, "w": 6, "bk": 0, "cr": 94, "ow": 6, "ob": 0, "oc": 94, "fx": 612000.0, "vr": 110785.0, "slow": 53.6, "mean": 24.9, "ex": 1.6, "exmax": 30.7, "mg": 4.3, "late": 0, "bs": 0.0}, {"s": 2100, "k": 2, "car": false, "c": 4267.39, "sv": 40.96, "svc": 41.09, "b": 50, "w": 6, "bk": 2, "cr": 42, "ow": 12, "ob": 4, "oc": 84, "fx": 316000.0, "vr": 110739.0, "slow": 63.3, "mean": 37.1, "ex": 13.8, "exmax": 34.2, "mg": 0.8, "late": 0, "bs": 100.0}, {"s": 2100, "k": 3, "car": false, "c": 3358.14, "sv": 53.54, "svc": 53.64, "b": 34, "w": 1, "bk": 9, "cr": 24, "ow": 3, "ob": 27, "oc": 70, "fx": 224000.0, "vr": 111814.0, "slow": 59.5, "mean": 41.6, "ex": 18.3, "exmax": 34.8, "mg": 0.2, "late": 0, "bs": 100.0}, {"s": 2100, "k": 4, "car": false, "c": 2961.48, "sv": 59.03, "svc": 59.12, "b": 26, "w": 0, "bk": 10, "cr": 16, "ow": 0, "ob": 38, "oc": 62, "fx": 176000.0, "vr": 120148.0, "slow": 62.0, "mean": 44.8, "ex": 21.6, "exmax": 34.8, "mg": 0.2, "late": 0, "bs": 100.0}, {"s": 2100, "k": 1, "car": true, "c": 7244.27, "sv": -0.23, "svc": 0.0, "b": 100, "w": 0, "bk": 0, "cr": 100, "ow": 0, "ob": 0, "oc": 100, "fx": 600000.0, "vr": 124427.0, "slow": 38.7, "mean": 23.2, "ex": 0.0, "exmax": 0.0, "mg": 35.0, "late": 0, "bs": 0.0}, {"s": 2400, "k": 1, "car": false, "c": 7227.85, "sv": 0.0, "svc": 0.23, "b": 100, "w": 6, "bk": 0, "cr": 94, "ow": 6, "ob": 0, "oc": 94, "fx": 612000.0, "vr": 110785.0, "slow": 53.6, "mean": 24.9, "ex": 1.6, "exmax": 30.7, "mg": 9.3, "late": 0, "bs": 0.0}, {"s": 2400, "k": 2, "car": false, "c": 4243.8, "sv": 41.29, "svc": 41.42, "b": 50, "w": 13, "bk": 3, "cr": 34, "ow": 26, "ob": 6, "oc": 68, "fx": 332000.0, "vr": 92380.0, "slow": 68.4, "mean": 40.6, "ex": 17.3, "exmax": 39.9, "mg": 0.1, "late": 0, "bs": 100.0}, {"s": 2400, "k": 3, "car": false, "c": 3296.53, "sv": 54.39, "svc": 54.49, "b": 34, "w": 3, "bk": 8, "cr": 23, "ow": 8, "ob": 24, "oc": 68, "fx": 226000.0, "vr": 103653.0, "slow": 66.2, "mean": 43.5, "ex": 20.3, "exmax": 40.0, "mg": 0.0, "late": 0, "bs": 100.0}, {"s": 2400, "k": 4, "car": false, "c": 2869.67, "sv": 60.3, "svc": 60.39, "b": 25, "w": 0, "bk": 9, "cr": 16, "ow": 0, "ob": 36, "oc": 64, "fx": 168000.0, "vr": 118967.0, "slow": 66.9, "mean": 49.1, "ex": 25.8, "exmax": 39.8, "mg": 0.2, "late": 0, "bs": 100.0}, {"s": 2400, "k": 1, "car": true, "c": 7244.27, "sv": -0.23, "svc": 0.0, "b": 100, "w": 0, "bk": 0, "cr": 100, "ow": 0, "ob": 0, "oc": 100, "fx": 600000.0, "vr": 124427.0, "slow": 38.7, "mean": 23.2, "ex": 0.0, "exmax": 0.0, "mg": 40.0, "late": 0, "bs": 0.0}, {"s": 2700, "k": 1, "car": false, "c": 7227.85, "sv": 0.0, "svc": 0.23, "b": 100, "w": 6, "bk": 0, "cr": 94, "ow": 6, "ob": 0, "oc": 94, "fx": 612000.0, "vr": 110785.0, "slow": 53.6, "mean": 24.9, "ex": 1.6, "exmax": 30.7, "mg": 14.3, "late": 0, "bs": 0.0}, {"s": 2700, "k": 2, "car": false, "c": 4215.92, "sv": 41.67, "svc": 41.8, "b": 50, "w": 13, "bk": 2, "cr": 35, "ow": 26, "ob": 4, "oc": 70, "fx": 330000.0, "vr": 91592.0, "slow": 72.2, "mean": 42.2, "ex": 18.9, "exmax": 44.3, "mg": 0.7, "late": 0, "bs": 100.0}, {"s": 2700, "k": 3, "car": false, "c": 3272.6, "sv": 54.72, "svc": 54.83, "b": 34, "w": 3, "bk": 7, "cr": 24, "ow": 9, "ob": 21, "oc": 70, "fx": 224000.0, "vr": 103260.0, "slow": 66.7, "mean": 44.2, "ex": 21.0, "exmax": 44.9, "mg": 0.1, "late": 0, "bs": 99.0}, {"s": 2700, "k": 4, "car": false, "c": 2809.15, "sv": 61.13, "svc": 61.22, "b": 25, "w": 0, "bk": 11, "cr": 14, "ow": 0, "ob": 44, "oc": 56, "fx": 172000.0, "vr": 108915.0, "slow": 69.0, "mean": 49.9, "ex": 26.6, "exmax": 45.0, "mg": 0.0, "late": 0, "bs": 100.0}, {"s": 2700, "k": 1, "car": true, "c": 7244.27, "sv": -0.23, "svc": 0.0, "b": 100, "w": 0, "bk": 0, "cr": 100, "ow": 0, "ob": 0, "oc": 100, "fx": 600000.0, "vr": 124427.0, "slow": 38.7, "mean": 23.2, "ex": 0.0, "exmax": 0.0, "mg": 45.0, "late": 0, "bs": 0.0}], "gen": [{"f": "STAGE1_2", "s": 900, "n": [276, 831, 277, 4], "t3": 1.5, "t4": 1.6, "g3": 0.0, "g4": 0.1}, {"f": "STAGE1_2", "s": 1200, "n": [288, 1542, 1530, 165], "t3": 1.6, "t4": 4.3, "g3": 0.4, "g4": 0.5}, {"f": "STAGE1_2", "s": 1500, "n": [294, 2423, 4452, 1404], "t3": 1.7, "t4": 13.9, "g3": 0.4, "g4": 0.5}, {"f": "STAGE1_2", "s": 1800, "n": [297, 3400, 10511, 6660], "t3": 2.1, "t4": 45.8, "g3": 0.8, "g4": 1.2}, {"f": "STAGE1_2", "s": 2100, "n": [298, 4502, 21372, 23396], "t3": 4.0, "t4": 139.9, "g3": 1.6, "g4": 3.2}, {"f": "STAGE1_2", "s": 2400, "n": [298, 5622, 38225, 67050], "t3": 5.2, "t4": 357.6, "g3": 4.4, "g4": 5.5}, {"f": "STAGE1_2", "s": 2700, "n": [298, 6764, 61989, 165156], "t3": 6.6, "t4": 805.2, "g3": 25.3, "g4": 12.8}, {"f": "STAGE1_1", "s": 900, "n": [273, 1003, 797, 144], "t3": 1.4, "t4": 3.1, "g3": 0.1, "g4": 0.1}, {"f": "STAGE1_1", "s": 1200, "n": [283, 1799, 3045, 1783], "t3": 1.6, "t4": 15.2, "g3": 0.2, "g4": 0.4}, {"f": "STAGE1_1", "s": 1500, "n": [292, 2779, 8419, 8991], "t3": 2.3, "t4": 60.0, "g3": 0.6, "g4": 1.1}, {"f": "STAGE1_1", "s": 1800, "n": [297, 3843, 18082, 31513], "t3": 2.6, "t4": 174.4, "g3": 0.7, "g4": 4.8}, {"f": "STAGE1_1", "s": 2100, "n": [297, 4983, 33409, 86694], "t3": 3.5, "t4": 432.6, "g3": 2.0, "g4": 10.0}, {"f": "STAGE1_13", "s": 900, "n": [265, 277, 41, 0], "t3": 1.7, "t4": 1.8, "g3": 0.0, "g4": 0.0}, {"f": "STAGE1_13", "s": 1200, "n": [282, 514, 229, 7], "t3": 1.9, "t4": 2.0, "g3": 0.1, "g4": 0.1}, {"f": "STAGE1_13", "s": 1500, "n": [294, 807, 636, 69], "t3": 1.4, "t4": 2.1, "g3": 0.1, "g4": 0.1}, {"f": "STAGE1_13", "s": 1800, "n": [298, 1150, 1557, 463], "t3": 1.5, "t4": 4.4, "g3": 0.1, "g4": 0.2}, {"f": "STAGE1_13", "s": 2100, "n": [299, 1560, 2898, 1534], "t3": 1.8, "t4": 11.1, "g3": 0.3, "g4": 0.3}, {"f": "STAGE1_14", "s": 900, "n": [255, 249, 21, 0], "t3": 1.4, "t4": 1.4, "g3": 0.0, "g4": 0.0}, {"f": "STAGE1_14", "s": 1200, "n": [268, 472, 117, 1], "t3": 1.9, "t4": 1.9, "g3": 0.1, "g4": 0.1}, {"f": "STAGE1_14", "s": 1500, "n": [276, 695, 358, 12], "t3": 1.6, "t4": 1.8, "g3": 0.1, "g4": 0.1}, {"f": "STAGE1_14", "s": 1800, "n": [285, 976, 800, 94], "t3": 1.4, "t4": 2.0, "g3": 0.1, "g4": 0.1}, {"f": "STAGE1_14", "s": 2100, "n": [290, 1298, 1582, 326], "t3": 1.5, "t4": 3.4, "g3": 0.5, "g4": 0.2}], "rb": [{"f": "STAGE1_2", "s": 900, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_2", "s": 900, "k": 2, "sv": 37.25, "b": 52}, {"f": "STAGE1_2", "s": 900, "k": 3, "sv": 44.48, "b": 41}, {"f": "STAGE1_2", "s": 900, "k": 4, "sv": 44.52, "b": 41}, {"f": "STAGE1_2", "s": 1200, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_2", "s": 1200, "k": 2, "sv": 38.97, "b": 51}, {"f": "STAGE1_2", "s": 1200, "k": 3, "sv": 49.29, "b": 36}, {"f": "STAGE1_2", "s": 1200, "k": 4, "sv": 51.43, "b": 33}, {"f": "STAGE1_2", "s": 1500, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_2", "s": 1500, "k": 2, "sv": 39.96, "b": 50}, {"f": "STAGE1_2", "s": 1500, "k": 3, "sv": 51.72, "b": 35}, {"f": "STAGE1_2", "s": 1500, "k": 4, "sv": 54.98, "b": 29}, {"f": "STAGE1_2", "s": 1800, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_2", "s": 1800, "k": 2, "sv": 40.53, "b": 50}, {"f": "STAGE1_2", "s": 1800, "k": 3, "sv": 53.17, "b": 34}, {"f": "STAGE1_2", "s": 1800, "k": 4, "sv": 57.16, "b": 27}, {"f": "STAGE1_2", "s": 2100, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_2", "s": 2100, "k": 2, "sv": 40.96, "b": 50}, {"f": "STAGE1_2", "s": 2100, "k": 3, "sv": 53.54, "b": 34}, {"f": "STAGE1_2", "s": 2100, "k": 4, "sv": 59.03, "b": 26}, {"f": "STAGE1_1", "s": 900, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_1", "s": 900, "k": 2, "sv": 38.12, "b": 51}, {"f": "STAGE1_1", "s": 900, "k": 3, "sv": 45.99, "b": 41}, {"f": "STAGE1_1", "s": 900, "k": 4, "sv": 46.9, "b": 40}, {"f": "STAGE1_1", "s": 1200, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_1", "s": 1200, "k": 2, "sv": 39.43, "b": 50}, {"f": "STAGE1_1", "s": 1200, "k": 3, "sv": 50.26, "b": 35}, {"f": "STAGE1_1", "s": 1200, "k": 4, "sv": 52.18, "b": 33}, {"f": "STAGE1_1", "s": 1500, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_1", "s": 1500, "k": 2, "sv": 40.28, "b": 51}, {"f": "STAGE1_1", "s": 1500, "k": 3, "sv": 51.94, "b": 34}, {"f": "STAGE1_1", "s": 1500, "k": 4, "sv": 56.91, "b": 28}, {"f": "STAGE1_1", "s": 1800, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_1", "s": 1800, "k": 2, "sv": 41.33, "b": 50}, {"f": "STAGE1_1", "s": 1800, "k": 3, "sv": 53.33, "b": 34}, {"f": "STAGE1_1", "s": 1800, "k": 4, "sv": 58.45, "b": 26}, {"f": "STAGE1_1", "s": 2100, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_1", "s": 2100, "k": 2, "sv": 41.69, "b": 50}, {"f": "STAGE1_1", "s": 2100, "k": 3, "sv": 54.41, "b": 34}, {"f": "STAGE1_1", "s": 2100, "k": 4, "sv": 60.1, "b": 26}, {"f": "STAGE1_13", "s": 900, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_13", "s": 900, "k": 2, "sv": 27.22, "b": 61}, {"f": "STAGE1_13", "s": 900, "k": 3, "sv": 30.72, "b": 56}, {"f": "STAGE1_13", "s": 900, "k": 4, "sv": 30.72, "b": 56}, {"f": "STAGE1_13", "s": 1200, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_13", "s": 1200, "k": 2, "sv": 30.58, "b": 58}, {"f": "STAGE1_13", "s": 1200, "k": 3, "sv": 36.28, "b": 50}, {"f": "STAGE1_13", "s": 1200, "k": 4, "sv": 37.02, "b": 50}, {"f": "STAGE1_13", "s": 1500, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_13", "s": 1500, "k": 2, "sv": 32.13, "b": 55}, {"f": "STAGE1_13", "s": 1500, "k": 3, "sv": 40.26, "b": 45}, {"f": "STAGE1_13", "s": 1500, "k": 4, "sv": 41.31, "b": 43}, {"f": "STAGE1_13", "s": 1800, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_13", "s": 1800, "k": 2, "sv": 34.53, "b": 53}, {"f": "STAGE1_13", "s": 1800, "k": 3, "sv": 43.48, "b": 40}, {"f": "STAGE1_13", "s": 1800, "k": 4, "sv": 45.32, "b": 39}, {"f": "STAGE1_13", "s": 2100, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_13", "s": 2100, "k": 2, "sv": 35.4, "b": 53}, {"f": "STAGE1_13", "s": 2100, "k": 3, "sv": 44.88, "b": 39}, {"f": "STAGE1_13", "s": 2100, "k": 4, "sv": 47.33, "b": 35}, {"f": "STAGE1_14", "s": 900, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_14", "s": 900, "k": 2, "sv": 29.71, "b": 57}, {"f": "STAGE1_14", "s": 900, "k": 3, "sv": 31.85, "b": 56}, {"f": "STAGE1_14", "s": 900, "k": 4, "sv": 31.85, "b": 56}, {"f": "STAGE1_14", "s": 1200, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_14", "s": 1200, "k": 2, "sv": 32.17, "b": 54}, {"f": "STAGE1_14", "s": 1200, "k": 3, "sv": 38.34, "b": 46}, {"f": "STAGE1_14", "s": 1200, "k": 4, "sv": 38.34, "b": 46}, {"f": "STAGE1_14", "s": 1500, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_14", "s": 1500, "k": 2, "sv": 33.37, "b": 52}, {"f": "STAGE1_14", "s": 1500, "k": 3, "sv": 41.19, "b": 43}, {"f": "STAGE1_14", "s": 1500, "k": 4, "sv": 41.67, "b": 41}, {"f": "STAGE1_14", "s": 1800, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_14", "s": 1800, "k": 2, "sv": 34.36, "b": 52}, {"f": "STAGE1_14", "s": 1800, "k": 3, "sv": 43.41, "b": 40}, {"f": "STAGE1_14", "s": 1800, "k": 4, "sv": 44.4, "b": 38}, {"f": "STAGE1_14", "s": 2100, "k": 1, "sv": 0.0, "b": 100}, {"f": "STAGE1_14", "s": 2100, "k": 2, "sv": 34.94, "b": 52}, {"f": "STAGE1_14", "s": 2100, "k": 3, "sv": 44.48, "b": 38}, {"f": "STAGE1_14", "s": 2100, "k": 4, "sv": 46.48, "b": 36}], "fc": [{"fc": "A_original", "k": 1, "car": true, "c": 7244.27, "sv": -0.15, "b": 100, "w": 0, "bk": 0, "cr": 100}, {"fc": "A_original", "k": 1, "car": false, "c": 7233.44, "sv": 0.0, "b": 100, "w": 5, "bk": 0, "cr": 95}, {"fc": "A_original", "k": 2, "car": false, "c": 4302.03, "sv": 40.53, "b": 50, "w": 3, "bk": 3, "cr": 44}, {"fc": "A_original", "k": 3, "car": false, "c": 3387.07, "sv": 53.17, "b": 34, "w": 0, "bk": 11, "cr": 23}, {"fc": "A_original", "k": 4, "car": false, "c": 3099.09, "sv": 57.16, "b": 27, "w": 0, "bk": 20, "cr": 7}, {"fc": "B_uniform6000", "k": 1, "car": true, "c": 7244.27, "sv": -8.47, "b": 100, "w": 0, "bk": 0, "cr": 100}, {"fc": "B_uniform6000", "k": 1, "car": false, "c": 6678.89, "sv": 0.0, "b": 100, "w": 30, "bk": 20, "cr": 50}, {"fc": "B_uniform6000", "k": 2, "car": false, "c": 3610.12, "sv": 45.95, "b": 50, "w": 30, "bk": 20, "cr": 0}, {"fc": "B_uniform6000", "k": 3, "car": false, "c": 2977.18, "sv": 55.42, "b": 34, "w": 5, "bk": 20, "cr": 9}, {"fc": "B_uniform6000", "k": 4, "car": false, "c": 2680.05, "sv": 59.87, "b": 28, "w": 3, "bk": 20, "cr": 5}, {"fc": "C_uniform5000", "k": 1, "car": true, "c": 6244.27, "sv": -9.96, "b": 100, "w": 0, "bk": 0, "cr": 100}, {"fc": "C_uniform5000", "k": 1, "car": false, "c": 5678.89, "sv": 0.0, "b": 100, "w": 30, "bk": 20, "cr": 50}, {"fc": "C_uniform5000", "k": 2, "car": false, "c": 3110.12, "sv": 45.23, "b": 50, "w": 30, "bk": 20, "cr": 0}, {"fc": "C_uniform5000", "k": 3, "car": false, "c": 2634.79, "sv": 53.6, "b": 35, "w": 8, "bk": 20, "cr": 7}, {"fc": "C_uniform5000", "k": 4, "car": false, "c": 2400.05, "sv": 57.74, "b": 28, "w": 3, "bk": 20, "cr": 5}, {"fc": "D_walk_cheapest", "k": 1, "car": true, "c": 6244.27, "sv": -13.89, "b": 100, "w": 0, "bk": 0, "cr": 100}, {"fc": "D_walk_cheapest", "k": 1, "car": false, "c": 5482.59, "sv": 0.0, "b": 100, "w": 30, "bk": 0, "cr": 70}, {"fc": "D_walk_cheapest", "k": 2, "car": false, "c": 3087.2, "sv": 43.69, "b": 51, "w": 30, "bk": 0, "cr": 21}, {"fc": "D_walk_cheapest", "k": 3, "car": false, "c": 2786.92, "sv": 49.17, "b": 45, "w": 30, "bk": 0, "cr": 15}, {"fc": "D_walk_cheapest", "k": 4, "car": false, "c": 2725.2, "sv": 50.29, "b": 44, "w": 30, "bk": 0, "cr": 14}], "files": [{"f": "STAGE1_2", "d": 1.76, "ns": 6.6, "ew": 8.6}, {"f": "STAGE1_1", "d": 1.74, "ns": 6.6, "ew": 8.7}, {"f": "STAGE1_13", "d": 0.24, "ns": 17.0, "ew": 24.7}, {"f": "STAGE1_14", "d": 0.27, "ns": 15.9, "ew": 23.5}]};
+const NS="http://www.w3.org/2000/svg", SL=[900,1200,1500,1800,2100,2400,2700], REF=1800, HK=3;
+const fmt=(n,d=0)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const el=(t,a={},txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e;};
+const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const KC={1:'--k1',2:'--k2',3:'--k3',4:'--k4'};
+const m=(s,k,car=false)=>D.main.find(d=>d.s===s&&d.k===k&&d.car===car);
+const tip=document.getElementById('tip');
+function showTip(ev,h){tip.innerHTML=h;tip.style.opacity=1;const r=tip.getBoundingClientRect();
+  let x=ev.clientX+14,y=ev.clientY-r.height-12;if(x+r.width>innerWidth-10)x=ev.clientX-r.width-14;if(y<8)y=ev.clientY+16;
+  tip.style.left=x+'px';tip.style.top=y+'px';}
+function hideTip(){tip.style.opacity=0;}
+function frame(s,W,H,L,R,T,B,y0,y1,ticks,yfmt,ylab,log){
+  const g=el('g');s.appendChild(g);const pw=W-L-R,ph=H-T-B;
+  const Y=log?(v=>T+ph*(1-(Math.log10(v)-Math.log10(y0))/(Math.log10(y1)-Math.log10(y0)))):(v=>T+ph*(1-(v-y0)/(y1-y0)));
+  ticks.forEach(v=>{g.appendChild(el('line',{x1:L,x2:L+pw,y1:Y(v),y2:Y(v),stroke:cv('--grid')}));
+    g.appendChild(el('text',{x:L-8,y:Y(v)+3.5,'text-anchor':'end',class:'ax'},yfmt(v)));});
+  if(ylab)g.appendChild(el('text',{x:4,y:T-10,'text-anchor':'start',class:'axl'},ylab));
+  return {g,Y,pw,ph};
+}
+function line(g,pts,color,w=2,dash){
+  g.appendChild(el('path',{d:pts.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' '),fill:'none',stroke:color,'stroke-width':w,
+    'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':dash||''}));
+}
+function dot(g,x,y,color,r=3.6){g.appendChild(el('circle',{cx:x,cy:y,r:r,fill:color,stroke:cv('--surface'),'stroke-width':1.6}));}
+function xAxis(g,X,vals,y,lab,W,H,L,pw){vals.forEach(v=>g.appendChild(el('text',{x:X(v),y:y,'text-anchor':'middle',class:'ax'},v/60)));
+  g.appendChild(el('text',{x:L+pw/2,y:H-8,'text-anchor':'middle',class:'axl'},lab));}
+
+/* tiles + text */
+function tiles(){
+  const h=m(REF,HK), b1=m(REF,1);
+  document.getElementById('t-hero').textContent='−'+h.sv.toFixed(1)+'%';
+  document.getElementById('t-hero-n').textContent=`cost per order vs no bundling: ${fmt(b1.c)} → ${fmt(h.c)} won, riders ${b1.b} → ${h.b}. Same vs all-car (${fmt(m(REF,1,true).c)} won).`;
+  const sh=SL.map(s=>{const a=m(s,1).c,b=m(s,2).c,c=m(s,3).c;return (a-b)/(a-c)*100;});
+  document.getElementById('t-pair').textContent=Math.round(Math.min(...sh))+'–'+Math.round(Math.max(...sh))+'%';
+  const G=D.gen.filter(g=>g.f==='STAGE1_2');
+  const max3=Math.max(...D.gen.map(g=>g.t3+g.g3));
+  document.getElementById('t-comp').textContent='≤ '+Math.ceil(max3)+' s';
+  const first=G.filter(g=>g.t4+g.g4>100).sort((a,b)=>a.s-b.s)[0];
+  document.getElementById('t-comp-n').textContent=`to solve max 3 in every case. Max 4 exceeds the 100 s limit from ${first.s/60} min of slack (${Math.round(first.t4+first.g4)} s).`;
+  document.getElementById('f1').textContent=`At the real-world cap of 3 orders and the original 30-minute slack, cost per order falls from ${fmt(b1.c)} to ${fmt(h.c)} won (−${h.sv.toFixed(1)}%), because riders fall from ${b1.b} to ${h.b}. Up to 4 orders gives −${m(REF,4).sv.toFixed(1)}% (${m(REF,4).b} riders). Against the all-car baseline the saving is the same to one decimal, since no bundling and all-car differ by at most 0.2%.`;
+}
+
+/* c1 hero */
+let MODE='cost';
+function c1(){
+  const s=document.getElementById('c1');s.textContent='';
+  const W=760,H=330,L=62,R=72,T=26,B=46;
+  const cost=MODE==='cost';
+  const y0=cost?2500:0,y1=cost?7600:65, ticks=cost?[3000,4000,5000,6000,7000]:[0,10,20,30,40,50,60];
+  const {g,Y,pw,ph}=frame(s,W,H,L,R,T,B,y0,y1,ticks,v=>cost?fmt(v):v+'%',cost?'won / order':'saving vs no bundling');
+  const X=v=>L+pw*(v-900)/1800;
+  xAxis(g,X,SL,H-B+18,'Delivery-time slack (minutes over a direct car trip)',W,H,L,pw);
+  g.appendChild(el('line',{x1:X(REF),x2:X(REF),y1:T,y2:T+ph,stroke:cv('--ink-3'),'stroke-dasharray':'2 4'}));
+  g.appendChild(el('text',{x:X(REF)+5,y:T+10,class:'dlab',fill:cv('--ink-3')},'original deadline'));
+  if(cost) line(g,SL.map(v=>[X(v),Y(m(v,1,true).c)]),cv('--car'),1.4,'5 4');
+  document.getElementById('lg-car').style.display=cost?'':'none';
+  for(const k of (cost?[1,2,3,4]:[2,3,4])){
+    const pts=SL.map(v=>[X(v),Y(cost?m(v,k).c:m(v,k).sv)]);
+    line(g,pts,cv(KC[k]),k===HK?3.2:1.8);
+    pts.forEach(p=>dot(g,p[0],p[1],cv(KC[k]),k===HK?4.2:3.2));
+    const last=m(2700,k);
+    g.appendChild(el('text',{x:X(2700)+8,y:Y(cost?last.c:last.sv)+(cost&&k===1?-6:4),class:'dlab',fill:cv(KC[k])},
+      cost?fmt(last.c):last.sv.toFixed(1)+'%'));
+  }
+  const h=m(REF,HK);
+  const hx=X(REF),hy=Y(cost?h.c:h.sv);
+  g.appendChild(el('circle',{cx:hx,cy:hy,r:9,fill:'none',stroke:cv('--accent'),'stroke-width':1.5}));
+  g.appendChild(el('text',{x:hx+14,y:hy-12,'text-anchor':'start',class:'dlab',fill:cv('--accent')},
+    cost?`${fmt(h.c)} won · −${h.sv.toFixed(1)}%`:`−${h.sv.toFixed(1)}% · ${h.b} riders`));
+  SL.forEach(v=>{
+    const r=el('rect',{x:X(v)-pw/12,y:T,width:pw/6,height:ph,fill:'transparent'});
+    r.addEventListener('mousemove',ev=>showTip(ev,`<b>slack ${v/60} min</b><br>`+
+      [1,2,3,4].map(k=>`max ${k}: ${fmt(m(v,k).c)} (${m(v,k).sv.toFixed(1)}%) · ${m(v,k).b} riders`).join('<br>')+
+      `<br>all-car: ${fmt(m(v,1,true).c)}`));
+    r.addEventListener('mouseleave',hideTip);
+    r.addEventListener('click',()=>{EX.s=v;explorer();});
+    g.appendChild(r);
+  });
+}
+
+/* explorer */
+const EX={s:REF,k:HK};
+function segs(){
+  const S=document.getElementById('ex-s'),K=document.getElementById('ex-k');S.innerHTML='';K.innerHTML='';
+  SL.forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=v/60;b.onclick=()=>{EX.s=v;explorer();};b.dataset.v=v;S.appendChild(b);});
+  [1,2,3,4].forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=v;b.onclick=()=>{EX.k=v;explorer();};b.dataset.v=v;K.appendChild(b);});
+}
+function explorer(){
+  document.querySelectorAll('#ex-s button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===EX.s));
+  document.querySelectorAll('#ex-k button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===EX.k));
+  const d=m(EX.s,EX.k),car=m(EX.s,1,true);
+  const K=[['Cost / order',fmt(d.c,1),'won'],['Saving',d.sv.toFixed(1)+'%','vs no bundling'],['Riders',d.b,`walk ${d.w} · bike ${d.bk} · car ${d.cr}`],
+    ['Orders bundled',d.bs+'%','in bundles of 2+'],['Extra delay',d.ex.toFixed(1)+' min','mean, vs direct car'],
+    ['Slowest 10%',d.slow.toFixed(1)+' min',`all-car ${car.slow.toFixed(1)}`],['Late orders',d.late,`min margin ${d.mg.toFixed(1)} min`]];
+  document.getElementById('ex-out').innerHTML=K.map(x=>`<div class="kpi"><div class="k">${x[0]}</div><div class="v">${x[1]}</div><div class="n">${x[2]}</div></div>`).join('');
+}
+
+/* c2 step bars */
+function c2(){
+  const s=document.getElementById('c2');s.textContent='';
+  const W=440,H=300,L=40,R=8,T=20,B=40;
+  const {g,Y,pw,ph}=frame(s,W,H,L,R,T,B,0,45,[0,10,20,30,40],v=>v+'%','extra saving');
+  const step=pw/SL.length,bw=step*0.24;
+  SL.forEach((v,i)=>{
+    const c=[1,2,3,4].map(k=>m(v,k).c);
+    const st=[(c[0]-c[1])/c[0]*100,(c[1]-c[2])/c[1]*100,(c[2]-c[3])/c[2]*100];
+    st.forEach((p,j)=>{const x=L+step*i+step*0.14+bw*j;
+      g.appendChild(el('rect',{x:x,y:Y(p),width:bw-2,height:Math.max(Y(0)-Y(p),1),rx:2,fill:cv(KC[j+2])}));});
+    g.appendChild(el('text',{x:L+step*i+step/2,y:H-B+16,'text-anchor':'middle',class:'ax'},v/60));
+    const r=el('rect',{x:L+step*i,y:T,width:step,height:ph,fill:'transparent'});
+    r.addEventListener('mousemove',ev=>showTip(ev,`<b>slack ${v/60} min</b><br>1→2: ${st[0].toFixed(1)}%<br>2→3: ${st[1].toFixed(1)}%<br>3→4: ${st[2].toFixed(1)}%`));
+    r.addEventListener('mouseleave',hideTip);g.appendChild(r);
+  });
+  g.appendChild(el('text',{x:L+pw/2,y:H-6,'text-anchor':'middle',class:'axl'},'Slack (min)'));
+}
+
+/* c3 wait */
+function c3(){
+  const s=document.getElementById('c3');s.textContent='';
+  const W=440,H=300,L=40,R=40,T=20,B=40;
+  const {g,Y,pw,ph}=frame(s,W,H,L,R,T,B,30,75,[30,40,50,60,70],v=>v,'min');
+  const X=v=>L+pw*(v-900)/1800;
+  xAxis(g,X,SL,H-B+16,'Slack (min)',W,H,L,pw);
+  line(g,SL.map(v=>[X(v),Y(m(v,1,true).slow)]),cv('--car'),1.4,'5 4');
+  [2,3,4].forEach(k=>{const p=SL.map(v=>[X(v),Y(m(v,k).slow)]);line(g,p,cv(KC[k]),k===HK?2.6:1.6);p.forEach(q=>dot(g,q[0],q[1],cv(KC[k]),2.8));});
+  g.appendChild(el('text',{x:X(2700)+4,y:Y(m(2700,1,true).slow)+4,class:'dlab',fill:cv('--ink-3')},fmt(m(2700,1,true).slow,1)));
+  SL.forEach(v=>{const r=el('rect',{x:X(v)-pw/12,y:T,width:pw/6,height:ph,fill:'transparent'});
+    r.addEventListener('mousemove',ev=>showTip(ev,`<b>slack ${v/60} min</b><br>`+[2,3,4].map(k=>`max ${k}: ${m(v,k).slow.toFixed(1)} min`).join('<br>')+`<br>all-car: ${m(v,1,true).slow.toFixed(1)} min`));
+    r.addEventListener('mouseleave',hideTip);g.appendChild(r);});
+}
+
+/* c4 rider mix */
+function c4(){
+  const s=document.getElementById('c4');s.textContent='';
+  const W=440,H=300,L=40,R=8,T=20,B=40;
+  const {g,Y,pw,ph}=frame(s,W,H,L,R,T,B,0,100,[0,25,50,75,100],v=>v,'orders');
+  const step=pw/4,bw=step*0.5;
+  [1,2,3,4].forEach((k,i)=>{const d=m(REF,k);let acc=0;const x=L+step*i+(step-bw)/2;
+    [['ow','--walk'],['ob','--bike'],['oc','--carm']].forEach(([key,c])=>{const v=d[key];if(!v)return;
+      g.appendChild(el('rect',{x:x,y:Y(acc+v),width:bw,height:Y(acc)-Y(acc+v)-1.5,rx:2,fill:cv(c)}));
+      if(v>=8)g.appendChild(el('text',{x:x+bw/2,y:(Y(acc)+Y(acc+v))/2+4,'text-anchor':'middle',class:'dlab',fill:'#fff'},v));acc+=v;});
+    g.appendChild(el('text',{x:x+bw/2,y:H-B+16,'text-anchor':'middle',class:'ax'},'max '+k));
+    g.appendChild(el('text',{x:x+bw/2,y:H-B+29,'text-anchor':'middle',class:'ax'},d.b+' riders'));
+    const r=el('rect',{x:L+step*i,y:T,width:step,height:ph,fill:'transparent'});
+    r.addEventListener('mousemove',ev=>showTip(ev,`<b>max ${k}</b><br>walk: ${d.w} riders, ${d.ow} orders<br>bike: ${d.bk} riders, ${d.ob} orders<br>car: ${d.cr} riders, ${d.oc} orders`));
+    r.addEventListener('mouseleave',hideTip);g.appendChild(r);});
+}
+
+/* c5 compute */
+function c5(){
+  const s=document.getElementById('c5');s.textContent='';
+  const W=440,H=300,L=46,R=50,T=20,B=40;
+  const {g,Y,pw,ph}=frame(s,W,H,L,R,T,B,1,2000,[1,10,100,1000],v=>v,'seconds',true);
+  const X=v=>L+pw*(v-900)/1800;
+  xAxis(g,X,SL,H-B+16,'Slack (min)',W,H,L,pw);
+  const G=D.gen.filter(d=>d.f==='STAGE1_2').sort((a,b)=>a.s-b.s);
+  g.appendChild(el('line',{x1:L,x2:L+pw,y1:Y(100),y2:Y(100),stroke:'#d23c3c','stroke-dasharray':'5 4','stroke-width':1.3}));
+  g.appendChild(el('text',{x:L+4,y:Y(100)-5,class:'dlab',fill:'#d23c3c'},'100 s'));
+  [['t3','--k3'],['t4','--k4']].forEach(([key,c])=>{const p=G.map(d=>[X(d.s),Y(Math.max(d[key],1))]);line(g,p,cv(c),2);p.forEach(q=>dot(g,q[0],q[1],cv(c),3));});
+  const l=G[G.length-1];
+  g.appendChild(el('text',{x:X(l.s)+5,y:Y(l.t4)+4,class:'dlab',fill:cv('--k4')},Math.round(l.t4)+' s'));
+  g.appendChild(el('text',{x:X(l.s)+5,y:Y(l.t3)+4,class:'dlab',fill:cv('--k3')},l.t3.toFixed(1)+' s'));
+  G.forEach(d=>{const r=el('rect',{x:X(d.s)-pw/12,y:T,width:pw/6,height:ph,fill:'transparent'});
+    r.addEventListener('mousemove',ev=>showTip(ev,`<b>slack ${d.s/60} min</b><br>candidates: ${fmt(d.n.reduce((a,b)=>a+b,0))}<br>4-order: ${fmt(d.n[3])}<br>max 3 total: ${(d.t3+d.g3).toFixed(1)} s<br>max 4 total: ${(d.t4+d.g4).toFixed(1)} s`));
+    r.addEventListener('mouseleave',hideTip);g.appendChild(r);});
+}
+
+/* c6 density */
+function c6(){
+  const s=document.getElementById('c6');s.textContent='';
+  const W=440,H=300,L=40,R=104,T=20,B=40;
+  const {g,Y,pw,ph}=frame(s,W,H,L,R,T,B,25,60,[30,40,50,60],v=>v+'%','saving, max 3');
+  const RS=[900,1200,1500,1800,2100];const X=v=>L+pw*(v-900)/1200;
+  xAxis(g,X,RS,H-B+16,'Slack (min)',W,H,L,pw);
+  D.files.forEach(f=>{const dense=f.d>1;const c=cv(dense?'--dense':'--sparse');
+    const p=RS.map(v=>{const r=D.rb.find(d=>d.f===f.f&&d.s===v&&d.k===3);return [X(v),Y(r.sv),r];});
+    line(g,p,c,f.f==='STAGE1_2'?2.6:1.6,f.f==='STAGE1_1'||f.f==='STAGE1_14'?'5 3':'');
+    p.forEach(q=>dot(g,q[0],q[1],c,2.8));
+    const l=p[p.length-1];g.appendChild(el('text',{x:l[0]+6,y:l[1]+(f.f==='STAGE1_2'||f.f==='STAGE1_14'?10:-2),class:'dlab',fill:c},`${f.f.replace('STAGE','S')} ${f.d.toFixed(2)}/km²`));
+  });
+  RS.forEach(v=>{const r=el('rect',{x:X(v)-pw/10,y:T,width:pw/5,height:ph,fill:'transparent'});
+    r.addEventListener('mousemove',ev=>showTip(ev,`<b>slack ${v/60} min · max 3</b><br>`+D.files.map(f=>{const x=D.rb.find(d=>d.f===f.f&&d.s===v&&d.k===3);return `${f.f}: ${x.sv.toFixed(1)}% · ${x.b} riders`;}).join('<br>')));
+    r.addEventListener('mouseleave',hideTip);g.appendChild(r);});
+}
+
+/* tables */
+function tables(){
+  const FCL={A_original:['A original','8k / 8k / 6k'],B_uniform6000:['B uniform','6k / 6k / 6k'],
+             C_uniform5000:['C uniform','5k / 5k / 5k'],D_walk_cheapest:['D walk-cheap','9k / 4k / 5k']};
+  document.getElementById('fc').innerHTML=Object.keys(FCL).map(c=>{const f=k=>D.fc.find(d=>d.fc===c&&d.k===k&&!d.car);
+    return `<tr${c==='A_original'?' class="mark"':''}><td>${FCL[c][0]}</td><td>${FCL[c][1]}</td><td>${f(2).sv.toFixed(1)}%</td><td>${f(3).sv.toFixed(1)}%</td><td>${f(4).sv.toFixed(1)}%</td><td>${f(3).b}</td></tr>`;}).join('');
+  const tb=document.getElementById('tb');tb.innerHTML='';
+  SL.forEach((v,i)=>{[[1,true],[1,false],[2,false],[3,false],[4,false]].forEach(([k,car],j)=>{const d=m(v,k,car);
+    const tr=document.createElement('tr');if(v===REF&&k===HK&&!car)tr.className='mark';else if(j===0&&i>0)tr.className='gap';
+    [j===0?v/60+' min':'',car?'all-car':(k===1?'no bundling':'max '+k),fmt(d.c,2),car||k===1?'—':'−'+d.sv.toFixed(1)+'%',d.b,`${d.w}/${d.bk}/${d.cr}`,
+     fmt(d.fx),fmt(d.vr),d.ex.toFixed(1),d.slow.toFixed(1),d.mg.toFixed(1),d.late].forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.appendChild(td);});
+    tb.appendChild(tr);});});
+}
+
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{MODE=b.dataset.m;
+  document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));c1();}));
+function build(){tiles();c1();c2();c3();c4();c5();c6();tables();explorer();}
+segs();build();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',build);
+</script>
+</body>
+</html>
